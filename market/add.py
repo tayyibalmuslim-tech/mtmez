@@ -29,8 +29,38 @@ def get(name):
     b = base64.b64decode((D / name).read_text())
     return json.loads(AESGCM(KEY).decrypt(b[:12], b[12:], name.encode()))
 
+LINK = re.compile(r'\[([^\[\]]+)\]\((https://[^\s()]+)\)')
+VIDEO = re.compile(r'https://www\.tiktok\.com/@[^/]+/video/\d+')
+PLAIN = ('headline', 'question', 'title', 'numbers', 'decisions', 'actions', 'videos')   # التطبيق بيعرضهم نص عادي
+
+def texts(o):
+    if isinstance(o, str): yield o
+    elif isinstance(o, dict): yield from (t for v in o.values() for t in texts(v))
+    elif isinstance(o, list): yield from (t for v in o for t in texts(v))
+
+def clear(r):
+    """الوضوح واللينكات: جدول بمقدمة وشرح، ونسب محوّلة لناس، ولينك للفيديو نفسه."""
+    bad = []; vids = {v.get('url') for v in r.get('videos') or []}
+    for s in r.get('sections') or []:
+        w = f"قسم «{s.get('title')}»: "
+        for b in s.get('blocks') or []:
+            if b.get('type') in ('table', 'range') and not (b.get('intro') and b.get('read')): bad.append(w + f"«{b.get('title')}» محتاج intro (مقدمة) و read (اقراها كده)")
+        for t in texts(s):
+            if '](' in LINK.sub('', t): bad.append(w + 'لينك مكتوب غلط: ' + t[:60])
+            for name, u in LINK.findall(t):
+                if 'tiktok.com' in u and not VIDEO.fullmatch(u): bad.append(w + f'«{name}» لينكه مش للفيديو نفسه')
+                elif 'tiktok.com' in u and u not in vids: bad.append(w + f'«{name}» مش موجود في videos')
+    for v in vids:
+        if 'tiktok.com' in str(v) and not VIDEO.fullmatch(v): bad.append(f'videos: اللينك مش للفيديو نفسه: {v}')
+    for t in texts(r):
+        if re.search(r'لكل (1000|1,000|ألف)', t): bad.append('حوّل النسبة لناس (من كل 10,000 واحد): ' + t[:60])
+    for k in PLAIN:
+        for t in texts(r.get(k)):
+            if '**' in t or '](' in t: bad.append(f'{k}: بيظهر في التطبيق نص عادي، فمينفعش فيه ** ولا لينك: ' + t[:60])
+    return bad
+
 def check(r):
-    bad = []
+    bad = clear(r)
     for k in ('issue', 'date', 'title', 'question', 'headline', 'numbers', 'sections', 'decisions', 'gaps', 'sources'):
         if not r.get(k): bad.append(f'{k} ناقص')
     if r.get('demo'): bad.append('لسه فيه demo')
