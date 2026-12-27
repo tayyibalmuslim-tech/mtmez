@@ -107,6 +107,10 @@ th,td{padding:10px 14px;text-align:right;vertical-align:top}
 th{font-family:var(--head);font-size:14.5px;font-weight:600;color:var(--soft);border-bottom:2px solid var(--line)}
 tr+tr td{border-top:1px solid var(--line)}
 td:first-child{font-weight:600}
+.read{margin-top:12px;border-inline-start:4px solid var(--heart)}
+.read b{font-family:var(--head);color:var(--heart);display:block;margin-bottom:4px}
+.read p:last-child{margin:0}
+@media (max-width:560px){.scroll table{min-width:560px}.scroll::before{content:"اسحب الجدول بالعرض عشان تشوف باقي الأعمدة";display:block;position:sticky;right:0;width:max-content;max-width:100%;padding:8px 14px 0;font-size:14px;color:var(--soft)}}
 .foot{font-size:14.5px;color:var(--soft);margin:8px 0 0}
 .vs{display:flex;flex-wrap:wrap;gap:12px}
 .vs>div{flex:1 1 240px}
@@ -179,8 +183,13 @@ __REPORT__
 var app=document.getElementById("app"),R,issues=[];
 function el(tag,cls){var e=document.createElement(tag);if(cls)e.className=cls;for(var i=2;i<arguments.length;i++)add(e,arguments[i]);return e}
 function add(e,c){if(c==null||c==="")return;if(Array.isArray(c)){c.forEach(function(x){add(e,x)});return}e.appendChild(c.nodeType?c:document.createTextNode(String(c)))}
-/* النص عادي، والمسموح بس **كلام مهم** */
-function rich(s){return String(s==null?"":s).split(/\*\*(.+?)\*\*/g).map(function(t,i){return i%2?el("strong","",t):t})}
+/* النص عادي، والمسموح بس **كلام مهم** و[اسم](https://لينك) */
+function rich(s){
+  var out=[],re=/\*\*(.+?)\*\*|\[([^\[\]]+)\]\((https:\/\/[^\s()]+)\)/g,at=0,m;s=String(s==null?"":s);
+  while((m=re.exec(s))){if(m.index>at)out.push(s.slice(at,m.index));out.push(m[1]!=null?el("strong","",rich(m[1])):out_(m[3],m[2]));at=re.lastIndex}
+  var rest=s.slice(at);if(/\]\(/.test(rest))issues.push("لينك مكتوب غلط: «"+rest.slice(0,60)+"»");
+  out.push(rest);return out}
+function out_(u,t){var a=el("a","",t);a.href=u;a.target="_blank";a.rel="noopener";return a}
 function list(v){return Array.isArray(v)?v:[]}
 function link(href,text,cls){var a=el("a",cls||"",text);a.href=href;return a}
 function safeUrl(u){return /^https?:\/\//i.test(u||"")?u:""}
@@ -202,6 +211,9 @@ function proof(o,where){
     var a=link("#src-"+id,"["+id+"]","ref");a.title=srcs[id].title;out.push(a)});
   return out}
 function long(t,where){if(String(t||"").split(/\s+/).length>70)issues.push(where+": فقرة أطول من 70 كلمة، محتاجة تتقسم.")}
+function paras(v,w){return [].concat(v||[]).map(function(t){long(t,w);return el("p","",rich(t))})}
+function intro(b,w){need(b.intro,w+": المقدمة اللي قبل الجدول ناقصة.");return paras(b.intro,w+" / المقدمة")}
+function read(b,w){need(b.read,w+": شرح «اقراها كده» ناقص.");return b.read?el("div","box read",el("b","","اقراها كده"),paras(b.read,w+" / اقراها كده")):null}
 function need(v,where){if(!v||(Array.isArray(v)&&!v.length))issues.push(where)}
 function points(items,where){return el("ul","pts",list(items).map(function(p,i){return el("li","",rich(p.text),proof(p,where+" / نقطة "+(i+1)))}))}
 
@@ -212,19 +224,19 @@ define:function(b){return el("div","box def",el("b","",b.term+": "),rich(b.meani
 table:function(b,w){
   var cols=list(b.cols);
   list(b.rows).forEach(function(r,i){if(r.length!==cols.length)issues.push(w+": صف "+(i+1)+" عدد خاناته مش زي عدد الأعمدة.")});
-  return [el("div","scroll",el("table","",el("thead","",el("tr","",cols.map(function(c){return el("th","",c)}))),el("tbody","",list(b.rows).map(function(r){return el("tr","",r.map(function(c){return el("td","",rich(c))}))})))),el("p","foot",rich(b.note),proof(b,w))]},
+  return [intro(b,w),el("div","scroll",el("table","",el("thead","",el("tr","",cols.map(function(c){return el("th","",c)}))),el("tbody","",list(b.rows).map(function(r){return el("tr","",r.map(function(c){return el("td","",rich(c))}))})))),el("p","foot",rich(b.note),proof(b,w)),read(b,w)]},
 versus:function(b,w){function side(s){return el("div","box",el("h3","",s.title),el("ul","",list(s.items).map(function(t){return el("li","",rich(t))})))}
   return [el("div","vs",side(b.a),side(b.b)),el("p","verdict",rich(b.verdict),proof(b,w))]},
 chain:function(b,w){var c=el("div","chain");list(b.steps).forEach(function(s,i){if(i){var a=el("div","ar","↓");a.setAttribute("aria-hidden","true");c.appendChild(a)}c.appendChild(el("div","st",s.label?el("small","",s.label):null,rich(s.text)))});return [c,el("p","foot",proof(b,w))]},
 steps:function(b){return el("ol","steps",list(b.items).map(function(t){return el("li","",rich(t))}))},
 range:function(b,w){
   var it=list(b.items),mx=Math.max.apply(null,it.map(function(x){return +x.max||0}))||1;
-  return [el("div","box rng",it.map(function(x){
+  return [intro(b,w),el("div","box rng",it.map(function(x){
     if(!(+x.min<=+x.max))issues.push(w+": السعر الأقل أكبر من الأعلى عند «"+x.name+"».");
     var i=el("i");i.style.right=(x.min/mx*100)+"%";i.style.width=((x.max-x.min)/mx*100)+"%";
     if(x.min===x.max){i.style.right="calc("+(x.min/mx*100)+"% - 10px)"}
-    return el("div","r"+(x.ours?" us":""),el("span","",x.name),el("span","tr",i),el("span","val",(x.min===x.max?x.min:x.min+" – "+x.max)+" "+(b.unit||"")))})),
-    el("p","foot",rich(b.note),proof(b,w))]},
+    return el("div","r"+(x.ours?" us":""),el("span","",rich(x.name)),el("span","tr",i),el("span","val",(x.min===x.max?x.min:x.min+" – "+x.max)+" "+(b.unit||"")))})),
+    el("p","foot",rich(b.note),proof(b,w)),read(b,w)]},
 warn:function(b){return el("div","box warn",el("b","","خد بالك: "),rich(b.text))}
 };
 
@@ -235,7 +247,7 @@ function quiz(q,w){
   var btns=o.map(function(t,i){var b=el("button","",t);b.type="button";b.onclick=function(){
     btns.forEach(function(x){x.className=""});b.className=i===q.correct?"ok":"no";
     why.textContent=(i===q.correct?"صح. ":"مش دي، جرّب تاني. ")+(i===q.correct?q.why:"")};return b});
-  return el("div","quiz",el("p","qq",q.q),btns,why)}
+  return el("div","quiz",el("p","qq",rich(q.q)),btns,why)}
 
 function layer(id,cls,title,sub){var s=el("section","layer "+cls,el("header","",el("h2","",title),el("p","",sub)));s.id=id;return s}
 function part(id,title,hint){var s=el("section","part",el("h2","",title),hint?el("p","hint",hint):null);s.id=id;return s}
@@ -278,6 +290,12 @@ list(R.sections).forEach(function(s,i){
   x.appendChild(el("div","recap",el("h3","","الخلاصة"),el("ul","pts",list(s.recap).map(function(t){return el("li","",rich(t))}))));
   list(s.quiz).forEach(function(q){x.appendChild(quiz(q,w))});
   heart.appendChild(x)});
+
+/* كل لينك تيك توك لازم يبقى للفيديو نفسه، وموجود في «فيديوهات العدد» */
+var vids={};list(R.videos).forEach(function(v){vids[v.url]=1});
+[].forEach.call(heart.querySelectorAll('a[href*="tiktok.com"]'),function(a){
+  if(!/tiktok\.com\/@[^\/]+\/video\/\d+$/.test(a.href))issues.push("«"+a.textContent+"»: اللينك مش للفيديو نفسه.");
+  else if(!vids[a.getAttribute("href")])issues.push("«"+a.textContent+"»: الفيديو مش موجود في «فيديوهات العدد».")});
 
 /* ---------- القاعدة ---------- */
 var base=layer("base","l-base","القاعدة: اللي يثبت معاك","راجع، قرّر، وابدأ.");
