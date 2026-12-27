@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المتميز: دراسة السوق</title>
+<meta name="theme-color" content="#0F1115">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/cairo@6/index.css">
+<style>
+:root{--ink:#0F1115;--cotton:#F5F5F0;--indigo:#2E4FE0;--indigo-d:#2442c9;--soft:#555962;--line:#dcdcd4;--card:#fff;--ok:#17633f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cotton);color:var(--ink);font:500 17px/1.8 "Cairo Variable",Cairo,"Segoe UI",Tahoma,sans-serif}
+h1,h2,p{margin:0}
+.bar{background:var(--ink);color:var(--cotton);padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0}
+.bar .in{max-width:860px;margin:0 auto}
+.bar h1{font-size:24px;font-weight:900;line-height:1.4}
+.bar h1 small{display:block;font-size:14px;font-weight:500;opacity:.75}
+.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;min-height:46px;padding:0 16px;border:0;border-bottom:4px solid transparent;background:none;color:var(--cotton);font:inherit;font-weight:700;cursor:pointer;opacity:.8}
+.tabs button[aria-selected=true]{border-color:#8c9ff2;opacity:1}
+main{max-width:860px;margin:0 auto;padding:22px 18px 60px}
+.lead{font-size:clamp(20px,3.6vw,26px);font-weight:800;line-height:1.7;margin:10px 0 20px;text-wrap:pretty}
+.muted{color:var(--soft);font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 20px}
+.nums div{background:var(--card);border-radius:12px;padding:12px 16px;font-size:14.5px;line-height:1.6;color:var(--soft)}
+.nums b{display:block;font-size:22px;font-weight:900;color:var(--ink)}
+.item{background:var(--card);border-radius:12px;padding:14px 18px;margin:0 0 12px;overflow-wrap:anywhere}
+.item b{font-weight:800}
+.item.done b{text-decoration:line-through;color:var(--soft)}
+.msg{background:var(--cotton);border-radius:8px;padding:10px 14px;margin-top:8px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--indigo);background:var(--indigo);color:#fff;font:inherit;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}
+.b.s{background:transparent;color:var(--indigo-d)}
+.b:hover{background:var(--indigo-d);border-color:var(--indigo-d);color:#fff}
+.b:disabled{opacity:.5}
+textarea,input{width:100%;font:inherit;color:inherit;border:1.5px solid #8a8d95;border-radius:10px;padding:9px 13px;margin-top:10px;background:#fff}
+textarea{min-height:50px;resize:vertical}
+:focus-visible{outline:3px solid #8c9ff2;outline-offset:2px}
+.k{display:inline-block;font-size:14px;font-weight:800;padding:0 12px;border-radius:99px;background:#e8ecfd;color:var(--indigo-d);margin-inline-end:6px}
+#rd{position:fixed;inset:0;z-index:9;background:var(--cotton);display:flex;flex-direction:column}
+#rd .top{display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--cotton);padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
+#rd .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rd .b.s{color:var(--cotton);border-color:#6d717b}
+#rd iframe{flex:1;border:0;width:100%}
+#toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:10px 20px;border-radius:10px;z-index:10}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><h1>المتميز<small>دراسة سوق الكاجوال الحريمي</small></h1><div class="tabs" role="tablist" id="tabs" hidden></div></div></header>
+<main id="m"></main>
+<script>
+(function(){
+'use strict';
+// الأعداد مرفوعة مشفّرة (المستودع علني)، وبتتفك هنا بكود محفوظ على الجهاز بس. العدد بيتعرض في إطار معزول.
+const LS = 'mtmez_market_v1', $ = id => document.getElementById(id);
+let D = {}; try{ D = JSON.parse(localStorage.getItem(LS) || '{}') || {}; }catch(e){}
+const save = () => { try{ localStorage.setItem(LS, JSON.stringify(D)); }catch(e){ toast('الجهاز مش راضي يحفظ'); } };
+const E = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const st = id => (D.st && D.st[id]) || {}, nn = n => String(n).padStart(2, '0'), web = u => /^https:\/\//.test(u || '');
+const set = (id, p) => { D.st = D.st || {}; D.st[id] = Object.assign({}, st(id), p); save(); };
+const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
+const ERR = { key:'الكود مش مظبوط، فالأعداد ما اتفتحتش.', none:'لسه مفيش أعداد اتضافت.', net:'مفيش نت، ومفيش نسخة محفوظة على الجهاز.' };
+const why = e => ERR[e.message] || ERR.net;
+const TABS = [['now','العدد'], ['todo','محتاج منك'], ['vids','الفيديوهات'], ['dec','القرارات'], ['all','كل الأعداد']];
+let idx = null, err = '', tab = 'now', showDone = false;
+function toast(t){ const o = $('toast'); if(o) o.remove(); const d = document.createElement('div'); d.id = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+async function open(name, k){
+  const r = await fetch('market/' + name); if(!r.ok) throw new Error(r.status === 404 ? 'none' : 'net');
+  const raw = b64(await r.text());
+  try{ const ck = await crypto.subtle.importKey('raw', b64(k.replace(/-/g, '+').replace(/_/g, '/')), 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(name) }, ck, raw.slice(12)))); }
+  catch(e){ throw new Error('key'); }
+}
+const todo = () => idx.issues.flatMap(i => (i.actions || []).map((a, n) => ({ a, n: i.issue, id: `${i.issue}-a${n + 1}` })));
+function note(id, label, ph){ return `<textarea data-note aria-label="${E(label)}" placeholder="${ph}">${E(st(id).note || '')}</textarea>`; }
+function act(t){ const a = t.a, s = st(t.id), wa = a.kind === 'واتساب';
+  return `<div class="item${s.done ? ' done' : ''}" data-id="${t.id}"><span class="k">${E(a.kind)}</span><b>${E(a.title)}</b><p class="muted">${E(a.why)} (العدد ${nn(t.n)})</p>${s.done ? (s.note ? `<div class="msg">${E(s.note)}</div>` : '') : (a.text ? `<div class="msg">${E(a.text)}</div>` : '') + note(t.id, 'الرد: ' + a.title, 'اكتب الرد أو النتيجة هنا')}
+  <div class="row">${s.done ? '' : (wa ? `<a class="b" target="_blank" rel="noopener" href="https://wa.me/2${E(a.phone)}?text=${encodeURIComponent(a.text)}">افتح واتساب</a>` : '') + (web(a.url) ? `<a class="b" target="_blank" rel="noopener" href="${E(a.url)}">افتح الموقع</a>` : '')}<button class="b s" data-act="done">${s.done ? 'رجّعها' : 'خلصت'}</button></div></div>`; }
+const V = {
+now(L){ return `<p class="muted">العدد ${nn(L.issue)}، ${E(L.date)}. ${E(L.question)}</p><p class="lead">${E(L.headline)}</p><div class="nums">${L.numbers.map(n => `<div>${E(n.label)}<b>${E(n.value)}</b>${n.was ? 'كان: ' + E(n.was) + '. ' : ''}${E(n.conf)}</div>`).join('')}</div>
+  <div class="row"><button class="b" data-open="${L.issue}">اقرا العدد كامل</button><button class="b s" data-act="reload">حدّث</button></div><p class="muted" style="margin-top:18px">مكتوب بمساعدة الذكاء الاصطناعي وممكن يكون فيه أخطاء. راجعه قبل أي قرار فيه فلوس.</p>`; },
+todo(){ const a = todo(), o = a.filter(t => !st(t.id).done), d = a.filter(t => st(t.id).done);
+  return (o.map(act).join('') || '<p>مفيش حاجة مستنياك.</p>') + `<div class="row"><button class="b s" data-act="copy">انسخ الردود للإيجنت</button>${d.length ? `<button class="b s" data-act="sd">${showDone ? 'اخفي' : 'اعرض'} اللي خلص (${d.length})</button>` : ''}</div><div style="margin-top:14px">${showDone ? d.map(act).join('') : ''}</div>`; },
+vids(){ return '<p class="muted" style="margin-bottom:14px">خد الفكرة بس. ممكن يكون في الفيديو موسيقى أو ظهور ستات.</p>' + idx.issues.map(i => (i.videos || []).map(v => `<div class="item"><b>${E(v.title)}</b><p class="muted">${E(v.stats || '')} (العدد ${nn(i.issue)})</p><p>${E(v.why)}</p>${web(v.url) ? `<div class="row"><a class="b s" target="_blank" rel="noopener" href="${E(v.url)}">افتح الفيديو</a></div>` : ''}</div>`).join('')).join(''); },
+dec(){ return idx.issues.map(i => (i.decisions || []).map((d, n) => { const id = `${i.issue}-d${n + 1}`, s = st(id); return `<div class="item${s.done ? ' done' : ''}" data-id="${id}"><span class="k">${E(d.type)}</span><b>${E(d.title)}</b><p>${E(d.step)}</p><p class="muted">نجح لو: ${E(d.measure)}${d.by ? ' قبل ' + E(d.by) + '.' : ''} (العدد ${nn(i.issue)})</p>${d.type === 'اعمل' ? note(id, 'نتيجة: ' + d.title, 'النتيجة طلعت إيه؟') + `<div class="row"><button class="b s" data-act="done">${s.done ? 'رجّعها' : 'نفّذتها'}</button></div>` : ''}</div>`; }).join('')).join(''); },
+all(){ return idx.issues.map(i => `<div class="item"><b>العدد ${nn(i.issue)}: ${E(i.title)}</b><p class="muted">${E(i.date)}</p><div class="row"><button class="b s" data-open="${i.issue}">افتح</button></div></div>`).join('') + '<div class="row"><button class="b s" data-act="rekey">غيّر كود الفتح</button></div>'; }
+};
+function render(){
+  const T = $('tabs'), m = $('m');
+  if(!D.key || !idx){ T.hidden = true;
+    m.innerHTML = D.key ? `<p role="status">${err ? E(err) : 'بيحمّل...'}</p>${err ? '<div class="row"><button class="b" data-act="reload">جرّب تاني</button><button class="b s" data-act="rekey">غيّر الكود</button></div>' : ''}`
+      : `<p class="lead">الأعداد مشفّرة عشان محدش غيرك يقراها.</p><label for="k">الصق كود الفتح مرة واحدة على الجهاز ده</label><input type="password" id="k" dir="ltr" autocomplete="off"><div class="row"><button class="b" data-act="key">افتح</button></div><p id="km" role="status" style="color:#a3271c;margin-top:10px"></p>`; return; }
+  const n = todo().filter(t => !st(t.id).done).length;
+  T.hidden = false; T.innerHTML = TABS.map(t => `<button role="tab" aria-selected="${t[0] === tab}" data-tab="${t[0]}">${t[1]}${t[0] === 'todo' && n ? ` (${n})` : ''}</button>`).join('');
+  const L = idx.issues[0]; m.innerHTML = (err ? `<p class="muted">${E(err)} ده آخر عدد كان مفتوح.</p>` : '') + (tab === 'now' ? `<h2>${E(L.title)}</h2>` : '') + V[tab](L);
+}
+async function load(){ if(!D.key) return render(); try{ idx = await open('index.enc', D.key); err = ''; }catch(e){ err = why(e); } if(!(document.activeElement && document.activeElement.matches('textarea'))) render(); }
+function close(){ const w = $('rd'); if(w) w._end(); }
+function leave(){ close(); if(history.state && history.state.rd) history.back(); }
+addEventListener('popstate', () => { if(!(history.state && history.state.rd)) close(); });
+addEventListener('keydown', e => { if(e.key === 'Escape' && $('rd')) leave(); });
+async function issue(n){ try{
+  const [r, t] = await Promise.all([open(nn(n) + '.enc', D.key), fetch('market/reader.html')]); if(!t.ok) throw new Error('net');
+  const html = (await t.text()).replace('</head>', () => '<style>.dec label{display:none!important}</style></head>').replace('__REPORT__', () => JSON.stringify(r).replace(/<\//g, '<\\/'));
+  close(); const u = URL.createObjectURL(new Blob([html], { type:'text/html;charset=utf-8' })), w = document.createElement('div'), back = document.activeElement;
+  w.id = 'rd'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', r.title);
+  w.innerHTML = `<div class="top"><button class="b s" data-x>رجوع</button><b>${E(r.title)}</b><a class="b s" href="${u}" download="${E(`نشرة سوق الملابس - العدد ${nn(n)} - ${r.date}.html`)}">نزّل</a></div><iframe title="${E(r.title)}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="${u}"></iframe>`;
+  w._end = () => { URL.revokeObjectURL(u); w.remove(); document.body.style.overflow = ''; if(back && back.focus) back.focus(); };
+  document.body.appendChild(w); document.body.style.overflow = 'hidden'; w.querySelector('[data-x]').onclick = leave; w.querySelector('[data-x]').focus(); history.pushState({ rd:1 }, '');
+}catch(e){ toast(why(e)); } }
+async function copy(){ const L = [], ln = (id, t) => { const s = st(id); if(s.done || s.note) L.push(`- ${s.done ? '✓ خلصت' : 'لسه'} | ${t}${s.note ? ' | الرد: ' + s.note : ''}`); };
+  idx.issues.forEach(i => { (i.actions || []).forEach((a, n) => ln(`${i.issue}-a${n + 1}`, `[العدد ${nn(i.issue)}] ${a.title}`)); (i.decisions || []).forEach((d, n) => ln(`${i.issue}-d${n + 1}`, `[قرار العدد ${nn(i.issue)}] ${d.title}`)); });
+  if(!L.length) return toast('لسه مكتبتش أي رد'); const t = 'ردودي على نشرة سوق الملابس. سجّلها في ملف 23 عشان الإيجنت ياخدها في العدد الجاي:\n' + L.join('\n');
+  try{ await navigator.clipboard.writeText(t); toast('اتنسخ. الصقه في الشات'); }catch(e){ prompt('انسخ النص ده:', t); } }
+document.addEventListener('click', async e => { const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.tab){ tab = b.dataset.tab; render(); scrollTo(0, 0); $('tabs').querySelector('[aria-selected=true]').focus(); return; }
+  if(b.dataset.open) return issue(+b.dataset.open);
+  const a = b.dataset.act, id = (b.closest('[data-id]') || { dataset:{} }).dataset.id;
+  if(a === 'done'){ set(id, { done: !st(id).done }); render(); } else if(a === 'sd'){ showDone = !showDone; render(); } else if(a === 'copy') copy();
+  else if(a === 'reload'){ b.disabled = true; await load(); b.disabled = false; if(!err) toast('ده آخر عدد'); } else if(a === 'rekey'){ D.key = ''; idx = null; err = ''; save(); render(); }
+  else if(a === 'key'){ const v = $('k').value.trim(); if(!v) return; b.disabled = true; try{ idx = await open('index.enc', v); D.key = v; save(); render(); }catch(x){ b.disabled = false; $('km').textContent = why(x); } }
+});
+document.addEventListener('change', e => { if(e.target.matches('[data-note]')) set(e.target.closest('[data-id]').dataset.id, { note: e.target.value.trim() }); });
+load();
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
